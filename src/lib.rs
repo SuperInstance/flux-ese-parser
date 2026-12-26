@@ -37,7 +37,7 @@ on every cycle:
 "#;
         let bc = compile(src).unwrap();
         assert!(!bc.is_empty());
-        assert_eq!(bc[bc.len()-1], opcodes::Opcode::HALT.to_byte());
+        assert_eq!(bc[bc.len() - 1], opcodes::Opcode::HALT.to_byte());
     }
 
     #[test]
@@ -143,7 +143,7 @@ on every cycle:
     confidence.score = confidence.score * 0.99
 "#;
         let bc = compile(src).unwrap();
-        assert_eq!(bc[bc.len()-1], opcodes::Opcode::HALT.to_byte());
+        assert_eq!(bc[bc.len() - 1], opcodes::Opcode::HALT.to_byte());
         // Verify key opcodes present
         assert!(bc.contains(&opcodes::Opcode::ENERGY_REPORT.to_byte()));
         assert!(bc.contains(&opcodes::Opcode::CONF_MUL.to_byte()));

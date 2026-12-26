@@ -5,9 +5,19 @@ pub enum Expr {
     Float(f64),
     Int(i64),
     Ident(String),
-    DotAccess { obj: String, field: String },
-    BinOp { left: Box<Expr>, op: BinOp, right: Box<Expr> },
-    Call { func: String, args: Vec<Expr> },
+    DotAccess {
+        obj: String,
+        field: String,
+    },
+    BinOp {
+        left: Box<Expr>,
+        op: BinOp,
+        right: Box<Expr>,
+    },
+    Call {
+        func: String,
+        args: Vec<Expr>,
+    },
     StringLit(String),
 }
 
@@ -30,24 +40,62 @@ pub enum Stmt {
     Comment(String),
     Setup(Vec<(String, Expr)>),
     OnEveryCycle(Vec<BlockItem>),
-    If { cond: Expr, then: Vec<BlockItem>, else_: Vec<BlockItem> },
-    Assign { target: Expr, value: Expr },
-    Read { ident: String },
-    Delegate { task: String, to: Expr },
-    Reply { message: String },
-    Process { task: String },
-    InstModulate { name: Expr, params: Vec<(String, Expr)> },
+    If {
+        cond: Expr,
+        then: Vec<BlockItem>,
+        else_: Vec<BlockItem>,
+    },
+    Assign {
+        target: Expr,
+        value: Expr,
+    },
+    Read {
+        ident: String,
+    },
+    Delegate {
+        task: String,
+        to: Expr,
+    },
+    Reply {
+        message: String,
+    },
+    Process {
+        task: String,
+    },
+    InstModulate {
+        name: Expr,
+        params: Vec<(String, Expr)>,
+    },
 }
 
 #[derive(Debug, Clone)]
 pub enum BlockItem {
-    If { cond: Expr, then: Vec<BlockItem>, else_: Vec<BlockItem> },
-    Assign { target: Expr, value: Expr },
-    Read { ident: String },
-    Delegate { task: String, to: Expr },
-    Reply { message: String },
-    Process { task: String },
-    InstModulate { name: Expr, params: Vec<(String, Expr)> },
+    If {
+        cond: Expr,
+        then: Vec<BlockItem>,
+        else_: Vec<BlockItem>,
+    },
+    Assign {
+        target: Expr,
+        value: Expr,
+    },
+    Read {
+        ident: String,
+    },
+    Delegate {
+        task: String,
+        to: Expr,
+    },
+    Reply {
+        message: String,
+    },
+    Process {
+        task: String,
+    },
+    InstModulate {
+        name: Expr,
+        params: Vec<(String, Expr)>,
+    },
 }
 
 impl From<Stmt> for BlockItem {
@@ -60,7 +108,9 @@ impl From<Stmt> for BlockItem {
             Stmt::Reply { message } => BlockItem::Reply { message },
             Stmt::Process { task } => BlockItem::Process { task },
             Stmt::InstModulate { name, params } => BlockItem::InstModulate { name, params },
-            Stmt::Comment(_) | Stmt::Setup(_) | Stmt::OnEveryCycle(_) => panic!("invalid block item"),
+            Stmt::Comment(_) | Stmt::Setup(_) | Stmt::OnEveryCycle(_) => {
+                panic!("invalid block item")
+            }
         }
     }
 }
