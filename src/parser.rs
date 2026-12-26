@@ -35,11 +35,8 @@ impl Parser {
     }
 
     fn skip_newlines_and_comments(&mut self) {
-        loop {
-            match self.peek() {
-                Token::Newline | Token::Comment(_) => { self.advance(); }
-                _ => break,
-            }
+        while let Token::Newline | Token::Comment(_) = self.peek() {
+            self.advance();
         }
     }
 
@@ -96,32 +93,34 @@ impl Parser {
         self.eat(&Token::Colon);
         self.skip_newlines_and_comments();
 
-        self.parse_block_items(0)
+        self.parse_block_items()
     }
 
-    fn parse_block_items(&mut self, min_indent: usize) -> Result<Vec<BlockItem>, String> {
+    fn parse_block_items(&mut self) -> Result<Vec<BlockItem>, String> {
         let mut items = Vec::new();
         loop {
             self.skip_newlines_and_comments();
             match self.peek() {
                 Token::Eof | Token::Else => break,
                 Token::On | Token::Setup => break,
-                _ => {
-                    match self.parse_block_item(min_indent)? {
-                        Some(item) => items.push(item),
-                        None => break,
-                    }
-                }
+                _ => match self.parse_block_item()? {
+                    Some(item) => items.push(item),
+                    None => break,
+                },
             }
         }
         Ok(items)
     }
 
-    fn parse_block_item(&mut self, min_indent: usize) -> Result<Option<BlockItem>, String> {
+    fn parse_block_item(&mut self) -> Result<Option<BlockItem>, String> {
         match self.peek().clone() {
             Token::If => {
-                let item = self.parse_if_stmt()?;
-                Ok(Some(BlockItem::If { cond: item.cond, then: item.then, else_: item.else_ }))
+                // `parse_if_stmt` yields the `Stmt::If` variant; destructure it to
+                // reach the `cond`/`then`/`else_` fields of the block item.
+                match self.parse_if_stmt()? {
+                    Stmt::If { cond, then, else_ } => Ok(Some(BlockItem::If { cond, then, else_ })),
+                    other => Err(format!("expected if statement, got {:?}", other)),
+                }
             }
             Token::Read => {
                 self.advance();
@@ -183,7 +182,10 @@ impl Parser {
                 }
                 self.eat(&Token::RParen);
                 match method.as_str() {
-                    "modulate" => Ok(Some(BlockItem::InstModulate { name: name_expr, params })),
+                    "modulate" => Ok(Some(BlockItem::InstModulate {
+                        name: name_expr,
+                        params,
+                    })),
                     _ => Err(format!("unknown instinct method: {}", method)),
                 }
             }
@@ -193,7 +195,10 @@ impl Parser {
                 self.skip_newlines_and_comments();
                 if self.eat(&Token::Assign) {
                     let value = self.parse_expr()?;
-                    Ok(Some(BlockItem::Assign { target: expr, value }))
+                    Ok(Some(BlockItem::Assign {
+                        target: expr,
+                        value,
+                    }))
                 } else {
                     Err("expected '=' in assignment".into())
                 }
@@ -208,13 +213,13 @@ impl Parser {
         self.eat(&Token::Colon);
         self.skip_newlines_and_comments();
 
-        let then = self.parse_block_items(0)?;
+        let then = self.parse_block_items()?;
 
         self.skip_newlines_and_comments();
         let else_ = if self.eat(&Token::Else) {
             self.eat(&Token::Colon);
             self.skip_newlines_and_comments();
-            self.parse_block_items(0)?
+            self.parse_block_items()?
         } else {
             Vec::new()
         };
@@ -241,7 +246,11 @@ impl Parser {
 
         self.advance();
         let right = self.parse_additive()?;
-        Ok(Expr::BinOp { left: Box::new(left), op, right: Box::new(right) })
+        Ok(Expr::BinOp {
+            left: Box::new(left),
+            op,
+            right: Box::new(right),
+        })
     }
 
     fn parse_additive(&mut self) -> Result<Expr, String> {
@@ -255,7 +264,11 @@ impl Parser {
             };
             self.advance();
             let right = self.parse_multiplicative()?;
-            left = Expr::BinOp { left: Box::new(left), op, right: Box::new(right) };
+            left = Expr::BinOp {
+                left: Box::new(left),
+                op,
+                right: Box::new(right),
+            };
         }
 
         Ok(left)
@@ -272,7 +285,11 @@ impl Parser {
             };
             self.advance();
             let right = self.parse_primary()?;
-            left = Expr::BinOp { left: Box::new(left), op, right: Box::new(right) };
+            left = Expr::BinOp {
+                left: Box::new(left),
+                op,
+                right: Box::new(right),
+            };
         }
 
         Ok(left)
@@ -311,7 +328,10 @@ impl Parser {
                 self.eat(&Token::LParen);
                 let arg = self.parse_expr()?;
                 self.eat(&Token::RParen);
-                Ok(Expr::Call { func: "trust_of".into(), args: vec![arg] })
+                Ok(Expr::Call {
+                    func: "trust_of".into(),
+                    args: vec![arg],
+                })
             }
             Token::LParen => {
                 let expr = self.parse_expr()?;

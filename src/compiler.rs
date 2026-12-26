@@ -11,7 +11,10 @@ pub struct Compiler {
 
 impl Compiler {
     pub fn new() -> Self {
-        Compiler { bytecodes: Vec::new(), strings: Vec::new() }
+        Compiler {
+            bytecodes: Vec::new(),
+            strings: Vec::new(),
+        }
     }
 
     pub fn compile(program: &FluxProgram) -> Vec<u8> {
@@ -20,21 +23,32 @@ impl Compiler {
         c.emit_setup(&program.setup);
         // Mark cycle start
         c.emit(Opcode::NOP); // cycle entry marker
+
         // Compile cycle body
         c.compile_block(&program.cycles);
         c.emit(Opcode::HALT);
         c.bytecodes
     }
 
-    fn emit(&mut self, op: Opcode) { self.bytecodes.push(op.to_byte()); }
-    fn emit_u8(&mut self, v: u8) { self.bytecodes.push(v); }
-    fn emit_u16(&mut self, v: u16) { self.bytecodes.extend_from_slice(&v.to_le_bytes()); }
-    fn emit_f64(&mut self, v: f64) { self.bytecodes.extend_from_slice(&v.to_le_bytes()); }
+    fn emit(&mut self, op: Opcode) {
+        self.bytecodes.push(op.to_byte());
+    }
+    fn emit_u8(&mut self, v: u8) {
+        self.bytecodes.push(v);
+    }
+    fn emit_u16(&mut self, v: u16) {
+        self.bytecodes.extend_from_slice(&v.to_le_bytes());
+    }
+    fn emit_f64(&mut self, v: f64) {
+        self.bytecodes.extend_from_slice(&v.to_le_bytes());
+    }
 
-    fn current_offset(&self) -> usize { self.bytecodes.len() }
+    fn current_offset(&self) -> usize {
+        self.bytecodes.len()
+    }
 
     fn patch_u16(&mut self, offset: usize, v: u16) {
-        self.bytecodes[offset..offset+2].copy_from_slice(&v.to_le_bytes());
+        self.bytecodes[offset..offset + 2].copy_from_slice(&v.to_le_bytes());
     }
 
     fn store_string(&mut self, s: &str) -> u16 {
@@ -43,7 +57,9 @@ impl Compiler {
         self.emit(Opcode::STORE_STRING);
         let len = s.len() as u16;
         self.emit_u16(len);
-        for b in s.as_bytes() { self.emit_u8(*b); }
+        for b in s.as_bytes() {
+            self.emit_u8(*b);
+        }
         offset
     }
 
@@ -92,16 +108,15 @@ impl Compiler {
         // Compile condition → set flags
         self.compile_expr_for_cmp(cond);
 
-        let else_jmp_offset = self.current_offset();
         // Placeholder: JLT/JGT/JEQ depending on condition
-        let (op, swapped) = match cond {
-            Expr::BinOp { op: BinOp::Lt, .. } => (Opcode::JLT, false),
-            Expr::BinOp { op: BinOp::Gt, .. } => (Opcode::JGT, false),
-            Expr::BinOp { op: BinOp::Eq, .. } => (Opcode::JEQ, false),
-            Expr::BinOp { op: BinOp::Ne, .. } => (Opcode::JNE, false),
-            Expr::BinOp { op: BinOp::Le, .. } => (Opcode::JLE, false),
-            Expr::BinOp { op: BinOp::Ge, .. } => (Opcode::JGE, false),
-            _ => (Opcode::JLT, false),
+        let op = match cond {
+            Expr::BinOp { op: BinOp::Lt, .. } => Opcode::JLT,
+            Expr::BinOp { op: BinOp::Gt, .. } => Opcode::JGT,
+            Expr::BinOp { op: BinOp::Eq, .. } => Opcode::JEQ,
+            Expr::BinOp { op: BinOp::Ne, .. } => Opcode::JNE,
+            Expr::BinOp { op: BinOp::Le, .. } => Opcode::JLE,
+            Expr::BinOp { op: BinOp::Ge, .. } => Opcode::JGE,
+            _ => Opcode::JLT,
         };
 
         self.emit(Opcode::CMP);
@@ -204,8 +219,13 @@ impl Compiler {
                 self.emit(Opcode::CONF_GET);
                 self.emit_u8(0);
                 // If value involves multiplication (decay), load the factor
-                if let Expr::BinOp { left: _, op: BinOp::Mul, right } = value {
-                    if let Expr::DotAccess { obj, field } = left {
+                if let Expr::BinOp {
+                    left,
+                    op: BinOp::Mul,
+                    right,
+                } = value
+                {
+                    if let Expr::DotAccess { obj, field } = &**left {
                         if obj == "confidence" && field == "score" {
                             // confidence.score * factor
                             self.load_expr(right, 1);
@@ -274,11 +294,18 @@ impl Compiler {
         }
         self.emit(Opcode::INST_MODULATE);
         self.emit_u8(0); // mode register
+
         // Encode urgency if present
         for (key, val) in params {
             if key == "urgency" {
                 self.load_expr(val, 0);
             }
         }
+    }
+}
+
+impl Default for Compiler {
+    fn default() -> Self {
+        Self::new()
     }
 }
