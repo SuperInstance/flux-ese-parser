@@ -1,8 +1,12 @@
 [package]
 name = "flux-ese"
 version = "0.1.0"
-edition = "2021"
 description = "Markdown-like DSL that compiles to FLUX VM bytecodes"
 license = "MIT"
-
+repository = "https://github.com/SuperInstance/flux-ese-parser"
+documentation = "https://docs.rs/flux-ese"
+readme = "README.md"
+keywords = ["dsl", "compiler", "flux", "parser", "bytecode"]
+categories = ["science", "command-line-utilities"]
+edition = "2021"
 [dependencies]
